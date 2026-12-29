@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZshDeck — Your zsh, finally visible</title>
+<meta name="description" content="ZshDeck is a macOS app for oh-my-zsh: preview any theme rendered by your own shell, install plugins in one click, and undo anything that breaks your .zshrc.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230D9488'/><path d='M18 22l10 10-10 10' stroke='white' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M34 44h14' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  --accent:#0D9488; --accent-2:#14B8A6; --accent-soft:#CCFBF1;
+  --bg:#FAFAF9; --bg-2:#F4F4F2; --card:#FFFFFF;
+  --text:#1C1917; --text-2:#5C5754; --text-3:#8C8681;
+  --line:#E7E5E4; --line-2:#D6D3D1;
+  --shadow:0 1px 2px rgba(28,25,23,.05), 0 12px 32px -16px rgba(28,25,23,.18);
+  --term:#16181D;
+  --r:16px; --max:1120px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans SC","Noto Sans JP","Noto Sans KR",Roboto,sans-serif;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+}
+html[data-theme="dark"]{
+  --accent:#2DD4BF; --accent-2:#5EEAD4; --accent-soft:#134E4A;
+  --bg:#0C0A09; --bg-2:#141110; --card:#171512;
+  --text:#FAFAF9; --text-2:#B5AEA8; --text-3:#7E7873;
+  --line:#292524; --line-2:#3F3B37;
+  --shadow:0 1px 0 rgba(255,255,255,.03), 0 18px 40px -22px rgba(0,0,0,.8);
+  --term:#0A0908;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:saturate(1.4) blur(14px);background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px;flex:none}
+.nav-links{display:flex;gap:22px;font-size:14.5px;color:var(--text-2)}
+.nav-links a:hover{color:var(--text)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-size:14.5px;font-weight:560;padding:9px 16px;border:1px solid transparent;cursor:pointer;transition:.16s ease;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn-ghost{background:var(--card);color:var(--text);border-color:var(--line-2)}
+.btn-ghost:hover{border-color:var(--text-3)}
+.btn-lg{padding:13px 24px;font-size:15.5px;border-radius:12px}
+.icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line-2);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--text-2)}
+.icon-btn:hover{border-color:var(--text-3);color:var(--text)}
+.lang{position:relative}
+.lang select{appearance:none;border:1px solid var(--line-2);background:var(--card);color:var(--text-2);border-radius:9px;padding:7px 30px 7px 11px;font-size:13.5px;font-family:inherit;cursor:pointer}
+.lang::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:11px;color:var(--text-3)}
+
+/* hero */
+.hero{padding:72px 0 0;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30% 0 auto 0;height:520px;background:radial-gradient(60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%);pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(34px,5.2vw,60px);line-height:1.08;letter-spacing:-.028em;font-weight:680;margin:20px auto 0;max-width:16em}
+h1 em{font-style:normal;color:var(--accent)}
+.hero p.sub{font-size:clamp(16px,1.6vw,19px);color:var(--text-2);max-width:34em;margin:18px auto 0}
+.hero-cta{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.meta{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:20px;font-size:13px;color:var(--text-3)}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+.shot-frame{margin:44px auto 0;max-width:1020px;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
+.shot-frame img{width:100%}
+
+/* sections */
+section{padding:96px 0}
+.sec-head{max-width:36em}
+.kicker{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.2;letter-spacing:-.02em;font-weight:660;margin:0}
+.sec-sub{color:var(--text-2);margin:12px 0 0;font-size:16.5px}
+
+.grid{display:grid;gap:16px;margin-top:40px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.card .ico{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+html[data-theme="dark"] .card .ico{color:var(--accent-2)}
+.card h3{font-size:16px;margin:0 0 6px;font-weight:620;letter-spacing:-.01em}
+.card p{margin:0;color:var(--text-2);font-size:14.5px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:56px}
+.split.rev .txt{order:2}
+.split h3{font-size:clamp(22px,2.4vw,28px);margin:0 0 12px;letter-spacing:-.02em;font-weight:650;line-height:1.25}
+.split p{color:var(--text-2);margin:0 0 20px;font-size:15.5px}
+ul.checks{list-style:none;padding:0;margin:0;display:grid;gap:11px}
+ul.checks li{display:flex;gap:10px;font-size:14.5px;color:var(--text-2)}
+ul.checks li::before{content:"✓";color:var(--accent);font-weight:700;flex:none}
+.split .shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
+.split .shot img{width:100%}
+
+.term{background:var(--term);border-radius:14px;padding:18px 18px;font-family:var(--mono);font-size:11.5px;line-height:1.85;white-space:pre;overflow-x:auto;border:1px solid var(--line)}
+.term .p{color:#22D3EE}
+.term .g{color:#34D399}
+.term .y{color:#FBBF24}
+.term .r{color:#FB7185}
+.term .m{color:#94A3B8}
+.term .add{color:#34D399;background:rgba(52,211,153,.1);display:block}
+.term .del{color:#FB7185;background:rgba(251,113,133,.1);display:block}
+
+.safety{background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.shots img{border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.shots figcaption{font-size:13px;color:var(--text-3);margin-top:10px;text-align:center}
+
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px;align-items:start}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
+.plan.hi{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.plan .tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:6px}
+html[data-theme="dark"] .plan .tag{color:var(--accent-2)}
+.plan .name{font-size:15px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
+.plan .amt{font-size:40px;font-weight:680;letter-spacing:-.03em;line-height:1}
+.plan .amt small{font-size:13.5px;font-weight:500;color:var(--text-3);letter-spacing:0;margin-left:9px}
+.plan .desc{color:var(--text-2);font-size:14px;margin:10px 0 20px}
+.plan ul{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:10px;font-size:14.5px;color:var(--text-2)}
+.plan ul li{display:flex;gap:9px}
+.plan ul li::before{content:"✓";color:var(--accent);font-weight:700}
+.plan .btn{width:100%}
+.price-note{text-align:center;color:var(--text-3);font-size:13.5px;margin-top:20px}
+
+.faq-list{margin-top:36px;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;list-style:none;font-weight:560;font-size:16px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--text-3);font-size:20px;font-weight:400}
+details[open] summary::after{content:"−"}
+details p{color:var(--text-2);font-size:15px;margin:12px 0 0;max-width:60em}
+
+.cta-band{margin:0 auto;max-width:var(--max);border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,var(--card)),var(--card));padding:52px 32px;text-align:center}
+.cta-band h2{margin:0 auto 12px}
+.cta-band p{color:var(--text-2);margin:0 auto 26px;max-width:32em}
+
+footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--text-3);font-size:13.5px}
+.foot-in{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.foot-links{display:flex;gap:20px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--text-2)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(12,10,9,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.overlay.on{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:420px;width:100%;box-shadow:0 24px 60px -20px rgba(0,0,0,.4)}
+.modal h3{margin:0 0 8px;font-size:20px;letter-spacing:-.02em}
+.modal p{color:var(--text-2);font-size:14.5px;margin:0 0 18px}
+.modal input{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--text);font-family:inherit;font-size:14.5px;margin-bottom:12px}
+.modal input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.modal .row{display:flex;gap:10px}
+.modal .row .btn{flex:1}
+.modal .ok{color:var(--accent);font-size:14px;margin-top:12px;display:none}
+
+@media (max-width:860px){
+  .nav-links{display:none}
+  .g3,.g2,.split,.price-grid{grid-template-columns:1fr}
+  .split{gap:28px}
+  .split.rev .txt{order:0}
+  section{padding:68px 0}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--accent)"/><path d="M18 22l10 10-10 10" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 44h14" stroke="white" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>ZshDeck</span>
+    </a>
+    <nav class="nav-links" id="navLinks"></nav>
+    <div class="nav-right">
+      <div class="lang"><select id="langSel" aria-label="Language"></select></div>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">◐</button>
+      <button class="btn btn-primary" id="navCta"></button>
+    </div>
+  </div>
+</header>
+
+<main id="top"></main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>
+      <div class="brand" style="margin-bottom:8px">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--accent)"/><path d="M18 22l10 10-10 10" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 44h14" stroke="white" stroke-width="5" stroke-linecap="round"/></svg>
+        <span>ZshDeck</span>
+      </div>
+      <div id="footTag" style="max-width:24em"></div>
+    </div>
+    <div class="foot-links" id="footLinks"></div>
+  </div>
+  <div class="wrap" style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between">
+    <span id="footLegal"></span>
+    <span id="footCredit"></span>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="mTitle"></h3>
+    <p id="mSub"></p>
+    <input id="mInput" type="email" placeholder="you@example.com" autocomplete="email">
+    <div class="row">
+      <button class="btn btn-ghost" id="mCancel"></button>
+      <button class="btn btn-primary" id="mSend"></button>
+    </div>
+    <div class="ok" id="mOk"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 站点配置：上线前改这里 ===== */
+const SITE = {
+  domain: "zshdeck.app",
+  email: "hello@zshdeck.app",
+  github: "https://github.com/xudong/zshdeck",
+  buyCn: "",        // LemonSqueezy 中国区 checkout 链接
+  buyGlobal: ""     // LemonSqueezy 海外 checkout 链接
+};
+
+/* ===== 文案（7 语言） ===== */
+const I18N = {
+"en": {
+  meta:["ZshDeck — Your zsh, finally visible","ZshDeck is a macOS app for oh-my-zsh: preview any theme rendered by your own shell, install plugins in one click, and undo anything that breaks your .zshrc."],
+  nav:{features:"Features",shots:"Screenshots",pricing:"Pricing",faq:"FAQ",cta:"Get notified"},
+  hero:{pill:"v1 in development · waitlist open",h1:"Your zsh, <em>finally visible.</em>",sub:"ZshDeck is a macOS app for oh-my-zsh. Preview any theme rendered by your own shell, install plugins in one click, and undo anything that breaks your <span class='mono'>.zshrc</span>.",cta:"Get notified",cta2:"See pricing",m1:"macOS 11+",m2:"Apple silicon",m3:"~12 MB",m4:"Themes free forever",trust:"No account · No telemetry · Your config stays yours"},
+  featTitle:"Everything you edit by hand, now visible",featSub:"ZshDeck is not a terminal. It is a control panel for the config file you already have.",
+  feats:[
+    ["Real theme previews","Your own zsh renders the prompt in a throwaway shell. What you see is what you get."],
+    ["500+ themes","Browse, filter and search. Grouped by minimal, powerline, two-line and git-heavy."],
+    ["Plugin load order","Order decides whether highlighting works. ZshDeck sorts it and blocks bad combinations."],
+    ["Safe writes","Syntax check, timestamped backup, atomic rename, re-read. Every single write."],
+    ["Doctor","12 checks. Find the one plugin that makes every new shell slow."],
+    ["Time machine","Every change keeps a diff and a backup. Roll back a broken config in one click."]
+  ],
+  deep:[
+    {k:"Themes",t:"See the color before you commit.",p:"Most galleries are screenshots from someone else's machine. ZshDeck runs the theme file in an isolated shell, captures the ANSI output and redraws it, so the preview uses your zsh and your colors.",b:["Four contexts: plain, clean git, dirty git, error","Flags themes that need a Nerd Font","Override prompt variables without touching the theme file"],img:"IMG1",cap:"Themes · real previews"},
+    {k:"Config safety",t:"It never rewrites your .zshrc blindly.",p:"Everything ZshDeck manages lives inside one marked block. Your own lines stay byte for byte. Before anything lands on disk: syntax check, backup, atomic rename, re-read verification.",b:["Managed block: outside it, nothing is touched","<span class='mono'>zsh -n</span> must pass before the write","Automatic rollback if verification fails"],img:null,code:true},
+    {k:"Plugins",t:"Install, reorder, stop guessing.",p:"60+ curated plugins with plain-language descriptions. Third-party ones clone into <span class='mono'>$ZSH_CUSTOM/plugins</span> from GitHub, Gitee or a mirror, falling back automatically when one is slow.",b:["Broken order is flagged, with a one-click fix","Missing binaries (fzf, eza, bat) are shown, never installed for you","Uninstalling moves the folder to trash — undoable"],img:"IMG3",cap:"Plugins · load order"}
+  ],
+  safeTitle:"Safety, not magic",safeSub:"Three ways a config app can ruin your day, and what we do about each.",
+  safe:[
+    ["Never silent","Every write shows a diff first. You can still cancel after seeing it."],
+    ["Never destructive","30 rotating backups plus manual snapshots. Restoring backs up the current state too."],
+    ["Never a black box","The raw editor is always there. Nothing is hidden behind the interface."],
+    ["No account, no telemetry","There is no server. Nothing about you leaves your Mac."]
+  ],
+  shotsTitle:"A look inside",shotsSub:"Real screens, not mockups — rendered by the app itself.",
+  priceTitle:"Simple pricing",priceSub:"Free for the part that carries no risk. Pay once for the part that writes files.",
+  free:{name:"Free",amt:"$0",per:"forever",desc:"Everything you can do without touching your config.",f:["Theme browsing and real previews","Backups and rollback","Read-only view of every setting","Doctor report"],btn:"Download"},
+  pro:{tag:"One-time",name:"Full version",amt:"$7.99",per:"once",desc:"Early bird <b>$4.99</b> for the first 200 licences.",f:["Install and update third-party plugins","Edit aliases, env vars, custom scripts","Raw editor with syntax checking","One-click fixes and theme editor","Updates for all of v1"],btn:"Get notified"},
+  priceNote:"No subscription. Ever. v2 upgrades are half price for existing customers. 30-day refund, no questions.",
+  faqTitle:"Questions",
+  faq:[
+    ["oh-my-zsh is free. Why pay for this?","The framework is free. What you pay for is not having to hand-edit a config, not having to guess whether a theme will look right, and being able to undo a broken write. If you enjoy editing .zshrc by hand, you genuinely do not need this."],
+    ["Will it change my configuration without asking?","No. Nothing is written until you press apply, and even then only inside the marked block. You see the diff before it lands, and a backup is made first."],
+    ["Which terminals does it work with?","The config lives at the zsh layer, so it applies to Terminal, iTerm2, Warp, kitty and anything else that runs zsh. Theme previews render in the same conditions."],
+    ["Why is it not on the Mac App Store?","App Sandbox does not allow an app to write ~/.zshrc or run git. Shipping there would mean removing most of the product, so it is a signed and notarised direct download."],
+    ["Refunds?","30 days, no questions asked."],
+    ["Windows or Linux?","macOS first. Linux is on the roadmap, Windows (WSL) is not planned."]
+  ],
+  ctaBandT:"Be first when v1 ships",ctaBandP:"Leave your email and we will send one message at launch. Nothing else, ever.",
+  bandBtn:"Notify me",
+  footTag:"A control panel for oh-my-zsh on macOS. Your configuration stays a plain .zshrc file.",
+  footLinks:["Pricing","FAQ","Changelog","Privacy","Support"],
+  footLegal:"© 2026 ZshDeck. All rights reserved.",
+  footCredit:"Built on oh-my-zsh (MIT) · UI components from affectUI (MIT)",
+  modal:{t:"Get notified at launch",s:"One email when v1 is ready. No newsletter, no tracking.",s2:"Send",c:"Cancel",ok:"Thanks — you are on the list."}
+},
+"zh-CN": {
+  meta:["ZshDeck — 把你的 zsh 变成看得见的界面","ZshDeck 是 oh-my-zsh 的 macOS 图形管理器：主题用你自己的 shell 真渲染，插件一键安装，改坏了能一键回滚。"],
+  nav:{features:"功能",shots:"界面",pricing:"价格",faq:"常见问题",cta:"订阅发布通知"},
+  hero:{pill:"v1 开发中 · 开放预约",h1:"你的 zsh，<em>终于看得见。</em>",sub:"ZshDeck 是 oh-my-zsh 的 macOS 图形管理器。主题先看真实效果再换，插件一键装，改坏了 <span class='mono'>.zshrc</span> 能一键回滚。",cta:"订阅发布通知",cta2:"看看价格",m1:"macOS 11+",m2:"Apple 芯片",m3:"约 12 MB",m4:"主题永久免费",trust:"不要账号 · 不做遥测 · 配置永远是你的"},
+  featTitle:"以前只能手改的东西，现在看得见",featSub:"ZshDeck 不是终端，它是你现有那份配置文件的操作台。",
+  feats:[
+    ["主题真预览","用你自己的 zsh 在临时环境里跑一遍主题，看到的就是终端里的样子。"],
+    ["500+ 主题","浏览、筛选、搜索，按极简、Powerline、双行、Git 重度分组。"],
+    ["插件加载顺序","顺序决定高亮会不会失效。ZshDeck 帮你排，冲突组合直接拦。"],
+    ["安全写入","语法校验、时间戳备份、原子写入、回读验证，每一次都做。"],
+    ["体检","12 项检查，定位到底是哪个插件让每个新窗口都变慢。"],
+    ["时光机","每次改动都有 diff 和备份，配置崩了一条命令退回去。"]
+  ],
+  deep:[
+    {k:"主题",t:"先看清颜色，再决定换。",p:"大部分主题站都是别人机器上的截图。ZshDeck 在隔离的 shell 里真的跑一遍主题文件，抓回 ANSI 输出重新染色，所以预览用的是你的 zsh、你的颜色。",b:["四种上下文：普通、git 干净、git 有改动、错误码","会标注「需要 Nerd Font」的主题","不用改主题文件就能覆盖 prompt 变量"],img:"IMG2",cap:"主题 · 真预览"},
+    {k:"配置安全",t:"它绝不会闷头重写你的 .zshrc。",p:"ZshDeck 管理的一切都在一个带标记的托管块里，你自己的行一个字节都不动。落盘之前：语法校验、备份、原子重命名、回读验证。",b:["托管块之外，什么都不碰","必须通过 <span class='mono'>zsh -n</span> 才写入","验证不一致自动回滚"],img:null,code:true},
+    {k:"插件",t:"装、排、不再靠猜。",p:"60 多个精选插件，说明都是人话。第三方插件从 GitHub、Gitee 或镜像 clone 到 <span class='mono'>$ZSH_CUSTOM/plugins</span>，哪个慢就自动换源。",b:["顺序错了会标出来，并给一键修正","缺 fzf、eza、bat 会提示，但不会替你安装","卸载移进回收站，可以撤销"],img:"IMG3",cap:"插件 · 加载顺序"}
+  ],
+  safeTitle:"是安全，不是魔法",safeSub:"配置工具能让你的日子崩掉的三条路，以及我们怎么办。",
+  safe:[
+    ["绝不静默写入","每次写入都先给你看 diff，看完还能取消。"],
+    ["绝不不可逆","自动保留 30 份备份 + 手动快照；回滚前也先备份现场。"],
+    ["绝不黑箱","原始编辑器一直在。没有任何能力被界面藏起来。"],
+    ["不要账号、不做遥测","没有服务器，你的任何信息都不会离开这台 Mac。"]
+  ],
+  shotsTitle:"界面长这样",shotsSub:"都是应用真实渲染的界面，不是设计稿。",
+  priceTitle:"价格很简单",priceSub:"不碰文件的部分免费；会写文件的部分，付一次。",
+  free:{name:"免费版",amt:"¥0",per:"永久",desc:"不动配置文件就能用的全部能力。",f:["主题浏览与真预览","备份与回滚","只读查看所有配置","体检报告"],btn:"下载"},
+  pro:{tag:"一次买断",name:"完整版",amt:"¥29",per:"一次",desc:"首发早鸟 <b>¥19.9</b>，前 200 单。",f:["第三方插件安装与更新","别名、环境变量、自定义脚本","带语法校验的原始编辑器","一键修复与主题编辑器","v1 全部更新"],btn:"订阅发布通知"},
+  priceNote:"不订阅，永远。v2 大版本老用户半价。30 天无理由退款。",
+  faqTitle:"常见问题",
+  faq:[
+    ["oh-my-zsh 是免费的，凭什么为这个付钱？","框架免费。你付的是：不用手写配置、不用赌一个主题装上好看不好看、改坏了能退回去。如果你乐意手写 .zshrc，那你确实不需要它——我们写在明处。"],
+    ["它会不问就改我的配置吗？","不会。你不点应用就不写，写了也只写在托管块里；落盘前给你看 diff，并且先备份。"],
+    ["支持哪些终端？","配置在 zsh 层，Terminal、iTerm2、Warp、kitty 全都生效。主题预览的渲染条件跟终端一致。"],
+    ["为什么不上 App Store？","App Store 的沙箱不允许读写 ~/.zshrc，也不允许调用 git。上去要砍掉大半个产品，所以走签名 + 公证的官网直装。"],
+    ["能退款吗？","30 天内，不问理由。"],
+    ["支持 Windows / Linux 吗？","优先 macOS。Linux 在路线图上，Windows（WSL）暂不支持。"]
+  ],
+  ctaBandT:"v1 发布时第一时间告诉你",ctaBandP:"留下邮箱，发布时只发一封。别的什么都不发。",
+  bandBtn:"通知我",
+  footTag:"macOS 上的 oh-my-zsh 操作台。你的配置始终是一份普通的 .zshrc 文件。",
+  footLinks:["价格","常见问题","更新日志","隐私","支持"],
+  footLegal:"© 2026 ZshDeck. 保留所有权利。",
+  footCredit:"基于 oh-my-zsh（MIT）· UI 组件来自 affectUI（MIT）",
+  modal:{t:"订阅发布通知",s:"v1 就绪时发一封邮件。没有newsletter，不做追踪。",s2:"发送",c:"取消",ok:"已记录，谢谢你。"}
+},
+"zh-TW": {
+  meta:["ZshDeck — 把你的 zsh 變成看得見的介面","ZshDeck 是 oh-my-zsh 的 macOS 圖形管理器：主題用你自己的 shell 真渲染，外掛一鍵安裝，改壞了能一鍵回滾。"],
+  nav:{features:"功能",shots:"介面",pricing:"價格",faq:"常見問題",cta:"訂閱發布通知"},
+  hero:{pill:"v1 開發中 · 開放預約",h1:"你的 zsh，<em>終於看得見。</em>",sub:"ZshDeck 是 oh-my-zsh 的 macOS 圖形管理器。主題先看真實效果再換，外掛一鍵裝，改壞了 <span class='mono'>.zshrc</span> 能一鍵回滾。",cta:"訂閱發布通知",cta2:"看看價格",m1:"macOS 11+",m2:"Apple 晶片",m3:"約 12 MB",m4:"主題永久免費",trust:"不要帳號 · 不做遙測 · 設定永遠是你的"},
+  featTitle:"以前只能手改的東西，現在看得見",featSub:"ZshDeck 不是終端機，它是你現有那份設定檔的操作台。",
+  feats:[
+    ["主題真預覽","用你自己的 zsh 在臨時環境跑一遍主題，看到的就是終端機裡的樣子。"],
+    ["500+ 主題","瀏覽、篩選、搜尋，依極簡、Powerline、雙行、Git 重度分組。"],
+    ["外掛載入順序","順序決定高亮會不會失效。ZshDeck 幫你排，衝突組合直接擋。"],
+    ["安全寫入","語法檢查、時間戳備份、原子寫入、回讀驗證，每次都做。"],
+    ["健檢","12 項檢查，定位到底是哪個外掛讓每個新視窗都變慢。"],
+    ["時光機","每次改動都有 diff 和備份，設定崩了一鍵退回去。"]
+  ],
+  deep:[
+    {k:"主題",t:"先看清顏色，再決定換。",p:"大多數主題站都是別人機器上的截圖。ZshDeck 在隔離的 shell 裡真的跑一遍主題檔，抓回 ANSI 輸出重新上色，所以預覽用的是你的 zsh、你的顏色。",b:["四種情境：一般、git 乾淨、git 有改動、錯誤碼","會標註「需要 Nerd Font」的主題","不用改主題檔就能覆寫 prompt 變數"],img:"IMG2",cap:"主題 · 真預覽"},
+    {k:"設定安全",t:"它絕不會悶頭重寫你的 .zshrc。",p:"ZshDeck 管理的一切都在一個帶標記的受管區塊裡，你自己的行一個位元組都不動。寫入磁碟前：語法檢查、備份、原子重新命名、回讀驗證。",b:["受管區塊之外，什麼都不碰","必須通過 <span class='mono'>zsh -n</span> 才寫入","驗證不一致自動回滾"],img:null,code:true},
+    {k:"外掛",t:"裝、排、不再靠猜。",p:"60 多個精選外掛，說明都是人話。第三方外掛從 GitHub、Gitee 或鏡像 clone 到 <span class='mono'>$ZSH_CUSTOM/plugins</span>，哪個慢就自動換源。",b:["順序錯了會標出來，並提供一鍵修正","缺 fzf、eza、bat 會提示，但不會替你安裝","卸載移進回收桶，可以復原"],img:"IMG3",cap:"外掛 · 載入順序"}
+  ],
+  safeTitle:"是安全，不是魔法",safeSub:"設定工具能讓你的日子崩掉的三條路，以及我們怎麼辦。",
+  safe:[
+    ["絕不靜默寫入","每次寫入都先給你看 diff，看完還能取消。"],
+    ["絕不不可逆","自動保留 30 份備份 + 手動快照；回滾前也先備份現況。"],
+    ["絕不黑箱","原始編輯器一直在。沒有能力被介面藏起來。"],
+    ["不要帳號、不做遙測","沒有伺服器，你的任何資訊都不會離開這台 Mac。"]
+  ],
+  shotsTitle:"介面長這樣",shotsSub:"都是應用程式真實渲染的畫面，不是設計稿。",
+  priceTitle:"價格很簡單",priceSub:"不碰檔案的部分免費；會寫檔案的部分，付一次。",
+  free:{name:"免費版",amt:"NT$0",per:"永久",desc:"不動設定檔就能用的全部能力。",f:["主題瀏覽與真預覽","備份與回滾","唯讀檢視所有設定","健檢報告"],btn:"下載"},
+  pro:{tag:"一次買斷",name:"完整版",amt:"NT$129",per:"一次",desc:"首發早鳥 <b>NT$89</b>，前 200 套。",f:["第三方外掛安裝與更新","別名、環境變數、自訂腳本","帶語法檢查的原始編輯器","一鍵修復與主題編輯器","v1 全部更新"],btn:"訂閱發布通知"},
+  priceNote:"不訂閱，永遠。v2 大版本老用戶半價。30 天無條件退款。",
+  faqTitle:"常見問題",
+  faq:[
+    ["oh-my-zsh 是免費的，憑什麼付錢？","框架免費。你付的是：不用手寫設定、不用賭主題好不好看、改壞了能退回去。如果你樂意手寫 .zshrc，那你確實不需要它。"],
+    ["它會不問就改我的設定嗎？","不會。不按套用就不寫，寫也只寫在受管區塊裡；寫入前給你看 diff，並先備份。"],
+    ["支援哪些終端機？","設定在 zsh 層，Terminal、iTerm2、Warp、kitty 全都生效。"],
+    ["為什麼不上 App Store？","沙箱不允許讀寫 ~/.zshrc，也不允許呼叫 git。上去要砍掉大半功能，所以走簽名公證的官網直裝。"],
+    ["能退款嗎？","30 天內，不問理由。"],
+    ["支援 Windows / Linux 嗎？","macOS 優先。Linux 在路線圖上，Windows（WSL）暫不支援。"]
+  ],
+  ctaBandT:"v1 發布時第一時間告訴你",ctaBandP:"留下信箱，發布時只寄一封。其他什麼都不寄。",
+  bandBtn:"通知我",
+  footTag:"macOS 上的 oh-my-zsh 操作台。你的設定始終是一份普通的 .zshrc 檔。",
+  footLinks:["價格","常見問題","更新日誌","隱私","支援"],
+  footLegal:"© 2026 ZshDeck. 保留所有權利。",
+  footCredit:"基於 oh-my-zsh（MIT）· UI 元件來自 affectUI（MIT）",
+  modal:{t:"訂閱發布通知",s:"v1 就緒時寄一封郵件。沒有電子報，不做追蹤。",s2:"送出",c:"取消",ok:"已記錄，謝謝你。"}
+},
+"ja": {
+  meta:["ZshDeck — あなたの zsh が、やっと見える。","ZshDeck は oh-my-zsh のための macOS アプリ。テーマは自分のシェルで実際に描画して確認、プラグインはワンクリックで導入、設定を壊してもワンクリックで戻せます。"],
+  nav:{features:"機能",shots:"画面",pricing:"価格",faq:"よくある質問",cta:"公開通知を受け取る"},
+  hero:{pill:"v1 開発中 · 事前登録受付中",h1:"あなたの zsh が、<em>やっと見える。</em>",sub:"ZshDeck は oh-my-zsh のための macOS アプリです。テーマは実際の見た目を確認してから切り替え、プラグインはワンクリック、<span class='mono'>.zshrc</span> が壊れても元に戻せます。",cta:"公開通知を受け取る",cta2:"価格を見る",m1:"macOS 11+",m2:"Apple シリコン",m3:"約 12 MB",m4:"テーマは永久無料",trust:"アカウント不要 · テレメトリなし · 設定はあなたのもの"},
+  featTitle:"手で書いていた設定が、見えるようになる",featSub:"ZshDeck はターミナルではありません。今お使いの設定ファイルの操作パネルです。",
+  feats:[
+    ["本物のテーマプレビュー","一時環境で自分の zsh がテーマを実行。見た目はそのままターミナルと同じです。"],
+    ["500 以上のテーマ","絞り込みと検索。ミニマル、Powerline、2 行、Git 重視で分類。"],
+    ["プラグインの読み込み順","順序を間違えるとハイライトが効きません。ZshDeck が並べ替え、危険な組み合わせは止めます。"],
+    ["安全な書き込み","構文チェック、時刻付きバックアップ、アトミック書き込み、読み戻し確認。毎回です。"],
+    ["ドクター","12 項目のチェック。どのプラグインが起動を遅くしているか特定できます。"],
+    ["タイムマシン","変更ごとに diff とバックアップ。壊れた設定をワンクリックで戻せます。"]
+  ],
+  deep:[
+    {k:"テーマ",t:"色を確かめてから決める。",p:"多くのギャラリーは他人の環境のスクリーンショットです。ZshDeck は隔離したシェルでテーマファイルを実際に実行し、ANSI 出力を取り込んで描き直します。プレビューはあなたの zsh と色で表示されます。",b:["4 つの状況：通常、git クリーン、git 変更あり、エラー","Nerd Font が必要なテーマを表示","テーマファイルを触らずにプロンプト変数を上書き"],img:"IMG2",cap:"テーマ · 実際のプレビュー"},
+    {k:"設定の安全性",t:"`.zshrc` を無言で書き換えることはありません。",p:"ZshDeck が管理するのはマーカーで囲まれた 1 ブロックだけ。あなたの行は 1 バイトも変わりません。書き込み前に構文チェック、バックアップ、アトミック置換、読み戻し検証を行います。",b:["マネージドブロックの外は一切触りません","<span class='mono'>zsh -n</span> を通らないと書き込みません","検証が合わなければ自動でロールバック"],img:null,code:true},
+    {k:"プラグイン",t:"入れて、並べて、勘を捨てる。",p:"60 以上の厳選プラグインを平易な説明付きで。サードパーティは GitHub、Gitee、ミラーから <span class='mono'>$ZSH_CUSTOM/plugins</span> に clone し、遅い場合は自動で切り替えます。",b:["順序の誤りを検出し、ワンクリックで修正","fzf、eza、bat の不足を表示（自動導入はしません）","アンインストールはゴミ箱へ移動、取り消し可能"],img:"IMG3",cap:"プラグイン · 読み込み順"}
+  ],
+  safeTitle:"魔法ではなく、安全性",safeSub:"設定アプリが日常を壊す 3 つの経路と、その対策。",
+  safe:[
+    ["無言で書き込まない","書き込み前に必ず diff を表示。見てから中止できます。"],
+    ["取り返しがつく","30 世代の自動バックアップと手動スナップショット。復元前にも現状を保存します。"],
+    ["ブラックボックスにしない","生のエディタは常に使えます。UI の裏に隠れた機能はありません。"],
+    ["アカウント不要、テレメトリなし","サーバーはありません。情報が Mac の外に出ることはありません。"]
+  ],
+  shotsTitle:"中の画面",shotsSub:"アプリ自身が描画した実際の画面です。",
+  priceTitle:"シンプルな価格",priceSub:"ファイルを書かない部分は無料。書く部分だけ一度だけお支払い。",
+  free:{name:"無料版",amt:"¥0",per:"永久",desc:"設定を触らずに使えるすべて。",f:["テーマ閲覧と実プレビュー","バックアップとロールバック","全設定の読み取り専用表示","ドクターレポート"],btn:"ダウンロード"},
+  pro:{tag:"買い切り",name:"フル版",amt:"$7.99",per:"一度だけ",desc:"先着 200 ライセンスは <b>$4.99</b>。",f:["サードパーティプラグインの導入と更新","エイリアス、環境変数、カスタムスクリプトの編集","構文チェック付きの生エディタ","ワンクリック修正とテーマエディタ","v1 のすべてのアップデート"],btn:"公開通知を受け取る"},
+  priceNote:"サブスクリプションはありません。v2 は既存ユーザー半額。30 日以内の返金可。",
+  faqTitle:"よくある質問",
+  faq:[
+    ["oh-my-zsh は無料なのになぜ払うのか？","フレームワークは無料です。支払うのは、手書きしなくていいこと、テーマの見た目を賭けなくていいこと、壊しても戻せることです。手で書くのが好きなら、これは必要ありません。"],
+    ["勝手に設定を変えますか？","いいえ。適用を押すまで書き込みません。書き込むのもマーカー内だけ。事前に diff を表示し、バックアップも取ります。"],
+    ["どのターミナルで動きますか？","設定は zsh 層なので Terminal、iTerm2、Warp、kitty すべてに反映されます。"],
+    ["なぜ App Store にないのか？","サンドボックスでは ~/.zshrc の書き込みも git の実行もできません。大半の機能を失うため、署名と公証を施した直接配布にしています。"],
+    ["返金は？","30 日以内、理由不要。"],
+    ["Windows / Linux は？","まず macOS。Linux はロードマップ上、Windows（WSL）は未定です。"]
+  ],
+  ctaBandT:"v1 公開時にいち早くお知らせします",ctaBandP:"メールを残してください。公開時に 1 通だけ送ります。",
+  bandBtn:"通知を受け取る",
+  footTag:"macOS 上の oh-my-zsh 操作パネル。設定は普通の .zshrc ファイルのままです。",
+  footLinks:["価格","よくある質問","変更履歴","プライバシー","サポート"],
+  footLegal:"© 2026 ZshDeck. All rights reserved.",
+  footCredit:"oh-my-zsh（MIT）上に構築 · UI コンポーネントは affectUI（MIT）",
+  modal:{t:"公開通知を受け取る",s:"v1 の準備ができたら 1 通だけ。ニュースレターも追跡もありません。",s2:"送信",c:"キャンセル",ok:"登録しました。ありがとうございます。"}
+},
+"ko": {
+  meta:["ZshDeck — 당신의 zsh가, 드디어 보입니다.","ZshDeck은 oh-my-zsh를 위한 macOS 앱입니다. 테마는 실제 셸에서 렌더링해 확인하고, 플러그인은 클릭 한 번, 설정이 깨져도 클릭 한 번으로 되돌립니다."],
+  nav:{features:"기능",shots:"화면",pricing:"가격",faq:"자주 묻는 질문",cta:"출시 알림 받기"},
+  hero:{pill:"v1 개발 중 · 사전 신청 가능",h1:"당신의 zsh가, <em>드디어 보입니다.</em>",sub:"ZshDeck은 oh-my-zsh를 위한 macOS 앱입니다. 테마는 실제 모습을 보고 바꾸고, 플러그인은 클릭 한 번, <span class='mono'>.zshrc</span>가 깨져도 되돌릴 수 있습니다.",cta:"출시 알림 받기",cta2:"가격 보기",m1:"macOS 11+",m2:"Apple 실리콘",m3:"약 12 MB",m4:"테마는 영구 무료",trust:"계정 없음 · 추적 없음 · 설정은 당신 것"},
+  featTitle:"손으로 고치던 것들이, 이제 보입니다",featSub:"ZshDeck은 터미널이 아닙니다. 지금 쓰는 설정 파일의 제어판입니다.",
+  feats:[
+    ["실제 테마 미리보기","임시 환경에서 당신의 zsh가 테마를 실행합니다. 보이는 그대로 터미널에 적용됩니다."],
+    ["500개 이상 테마","필터와 검색. 미니멀, 파워라인, 두 줄, Git 중심으로 분류."],
+    ["플러그인 로드 순서","순서가 틀리면 하이라이트가 조용히 죽습니다. ZshDeck이 정렬하고 위험한 조합은 막습니다."],
+    ["안전한 쓰기","문법 검사, 시각 백업, 원자적 쓰기, 재확인. 매번 합니다."],
+    ["진단","12개 항목 점검. 어느 플러그인이 셸을 느리게 하는지 찾아냅니다."],
+    ["타임머신","변경마다 diff와 백업. 깨진 설정을 클릭 한 번으로 복구."]
+  ],
+  deep:[
+    {k:"테마",t:"색을 확인하고 결정하세요.",p:"대부분의 갤러리는 남의 컴퓨터 스크린샷입니다. ZshDeck은 격리된 셸에서 테마 파일을 실제로 실행하고 ANSI 출력을 잡아 다시 그립니다. 미리보기가 당신의 zsh와 색으로 보입니다.",b:["네 가지 상황: 일반, git 깨끗함, git 변경됨, 오류","Nerd Font가 필요한 테마 표시","테마 파일을 건드리지 않고 프롬프트 변수 덮어쓰기"],img:"IMG2",cap:"테마 · 실제 미리보기"},
+    {k:"설정 안전",t:"`.zshrc`를 말없이 고쳐 쓰지 않습니다.",p:"ZshDeck이 관리하는 것은 마커로 둘러싸인 한 블록뿐입니다. 당신의 줄은 1바이트도 바뀌지 않습니다. 기록 전에 문법 검사, 백업, 원자적 교체, 재확인을 합니다.",b:["관리 블록 밖은 아무것도 건드리지 않음","<span class='mono'>zsh -n</span>을 통과해야 기록","검증이 어긋나면 자동 롤백"],img:null,code:true},
+    {k:"플러그인",t:"설치하고, 정렬하고, 추측을 끝내세요.",p:"60개 이상의 엄선된 플러그인, 설명은 쉬운 말로. 서드파티는 GitHub, Gitee, 미러에서 <span class='mono'>$ZSH_CUSTOM/plugins</span>로 clone하며 느리면 자동 전환합니다.",b:["순서 오류를 표시하고 원클릭 수정 제공","fzf, eza, bat이 없으면 알려주되 대신 설치하지 않음","삭제는 휴지통으로 이동, 되돌릴 수 있음"],img:"IMG3",cap:"플러그인 · 로드 순서"}
+  ],
+  safeTitle:"마법이 아니라 안전",safeSub:"설정 앱이 하루를 망칠 수 있는 세 가지 경로와 대응.",
+  safe:[
+    ["말없이 쓰지 않음","모든 쓰기 전에 diff를 보여줍니다. 보고 취소할 수 있습니다."],
+    ["되돌릴 수 있음","자동 30개 백업과 수동 스냅샷. 복구 전에도 현재 상태를 백업합니다."],
+    ["블랙박스 없음","원본 편집기는 항상 열려 있습니다. UI 뒤에 숨긴 기능은 없습니다."],
+    ["계정 없음, 추적 없음","서버가 없습니다. 어떤 정보도 Mac을 떠나지 않습니다."]
+  ],
+  shotsTitle:"내부 화면",shotsSub:"앱이 직접 렌더링한 실제 화면입니다.",
+  priceTitle:"간단한 가격",priceSub:"파일을 쓰지 않는 부분은 무료. 쓰는 부분만 한 번 결제.",
+  free:{name:"무료",amt:"₩0",per:"영구",desc:"설정을 건드리지 않고 쓸 수 있는 전부.",f:["테마 탐색과 실제 미리보기","백업과 롤백","모든 설정 읽기 전용 보기","진단 보고서"],btn:"다운로드"},
+  pro:{tag:"1회 결제",name:"정식 버전",amt:"$7.99",per:"1회",desc:"선착순 200개 라이선스는 <b>$4.99</b>.",f:["서드파티 플러그인 설치와 업데이트","별칭, 환경 변수, 사용자 스크립트 편집","문법 검사 기능의 원본 편집기","원클릭 수정과 테마 편집기","v1 전체 업데이트"],btn:"출시 알림 받기"},
+  priceNote:"구독은 없습니다. v2는 기존 사용자 반값. 30일 환불 가능.",
+  faqTitle:"자주 묻는 질문",
+  faq:[
+    ["oh-my-zsh는 무료인데 왜 돈을 내나요?","프레임워크는 무료입니다. 지불하는 것은 손으로 설정을 쓰지 않는 것, 테마가 어떻게 보일지 추측하지 않는 것, 깨져도 되돌릴 수 있는 것입니다. 직접 쓰는 게 좋다면 필요 없습니다."],
+    ["설정을 마음대로 바꾸나요?","아니요. 적용을 누르기 전에는 쓰지 않고, 써도 표시된 블록 안에서만 씁니다. 쓰기 전에 diff를 보여주고 백업합니다."],
+    ["어떤 터미널에서 동작하나요?","설정은 zsh 계층이라 Terminal, iTerm2, Warp, kitty 모두 적용됩니다."],
+    ["왜 App Store에 없나요?","샌드박스에서는 ~/.zshrc 쓰기와 git 실행이 불가능합니다. 대부분 기능을 잃게 되어 서명·공증된 직접 배포로 제공합니다."],
+    ["환불은?","30일 이내, 이유 없이 가능합니다."],
+    ["Windows / Linux는?","macOS 우선입니다. Linux는 로드맵에 있고 Windows(WSL)는 계획이 없습니다."]
+  ],
+  ctaBandT:"v1이 나오면 가장 먼저 알려드립니다",ctaBandP:"이메일을 남기면 출시 때 한 통만 보냅니다.",
+  bandBtn:"알림 받기",
+  footTag:"macOS에서 oh-my-zsh를 다루는 제어판. 설정은 평범한 .zshrc 파일로 남습니다.",
+  footLinks:["가격","자주 묻는 질문","변경 내역","개인정보","지원"],
+  footLegal:"© 2026 ZshDeck. All rights reserved.",
+  footCredit:"oh-my-zsh(MIT) 기반 · UI 컴포넌트는 affectUI(MIT)",
+  modal:{t:"출시 알림 받기",s:"v1 준비가 되면 한 통만. 뉴스레터도 추적도 없습니다.",s2:"보내기",c:"취소",ok:"등록되었습니다. 감사합니다."}
+},
+"ru": {
+  meta:["ZshDeck — ваш zsh наконец видно","ZshDeck — приложение для macOS и oh-my-zsh: темы отрисованы вашей же оболочкой, плагины в один клик, а сломанный .zshrc откатывается одним нажатием."],
+  nav:{features:"Возможности",shots:"Скриншоты",pricing:"Цена",faq:"Вопросы",cta:"Сообщить о запуске"},
+  hero:{pill:"v1 в разработке · открыт список ожидания",h1:"Ваш zsh <em>наконец видно.</em>",sub:"ZshDeck — приложение для macOS и oh-my-zsh. Смотрите, как тема выглядит на вашей машине, ставьте плагины в один клик и откатывайте всё, что сломало <span class='mono'>.zshrc</span>.",cta:"Сообщить о запуске",cta2:"Цены",m1:"macOS 11+",m2:"Apple silicon",m3:"около 12 МБ",m4:"темы бесплатны навсегда",trust:"Без аккаунта · Без телеметрии · Конфиг остаётся вашим"},
+  featTitle:"Всё, что вы правили руками, теперь видно",featSub:"ZshDeck — не терминал. Это панель управления вашим существующим файлом конфигурации.",
+  feats:[
+    ["Настоящий предпросмотр тем","Ваша оболочка запускает тему во временном окружении. Что видно — то и будет."],
+    ["Более 500 тем","Фильтры и поиск. Группы: минимальные, powerline, двухстрочные, git."],
+    ["Порядок плагинов","От порядка зависит, будет ли работать подсветка. ZshDeck сортирует и блокирует плохие сочетания."],
+    ["Безопасная запись","Проверка синтаксиса, резервная копия, атомарная запись, перечитывание. Каждый раз."],
+    ["Диагностика","12 проверок. Найдёт плагин, из-за которого каждая оболочка стартует медленно."],
+    ["Машина времени","У каждого изменения есть diff и копия. Откат сломанного конфига в один клик."]
+  ],
+  deep:[
+    {k:"Темы",t:"Сначала цвет, потом решение.",p:"Большинство галерей — скриншоты с чужой машины. ZshDeck запускает файл темы в изолированной оболочке, перехватывает ANSI и перерисовывает его: предпросмотр использует ваш zsh и ваши цвета.",b:["Четыре контекста: обычный, чистый git, изменённый git, ошибка","Помечает темы, которым нужен Nerd Font","Переопределение переменных промпта без правки файла темы"],img:"IMG2",cap:"Темы · настоящий предпросмотр"},
+    {k:"Безопасность конфига",t:"Он никогда не переписывает `.zshrc` молча.",p:"Всё, чем управляет ZshDeck, живёт внутри одного помеченного блока. Ваши строки остаются байт в байт. Перед записью: проверка синтаксиса, копия, атомарная замена, перечитывание.",b:["За пределами блока ничего не трогается","Запись только после <span class='mono'>zsh -n</span>","При неудачной проверке — автоматический откат"],img:null,code:true},
+    {k:"Плагины",t:"Ставьте, меняйте порядок, не гадайте.",p:"Более 60 отобранных плагинов с понятными описаниями. Сторонние клонируются в <span class='mono'>$ZSH_CUSTOM/plugins</span> с GitHub, Gitee или зеркала — с автоматическим переключением при медленной сети.",b:["Ошибка порядка подсвечивается и исправляется одним кликом","Нехватка fzf, eza, bat показывается, но не устанавливается за вас","Удаление переносит папку в корзину — обратимо"],img:"IMG3",cap:"Плагины · порядок загрузки"}
+  ],
+  safeTitle:"Безопасность, а не магия",safeSub:"Три способа, которыми приложение для конфигов может испортить день, и что мы делаем.",
+  safe:[
+    ["Никогда молча","Перед каждой записью показываем diff. Можно отменить, увидев его."],
+    ["Никогда необратимо","30 ротационных копий и ручные снимки. Перед восстановлением тоже делаем копию."],
+    ["Никаких чёрных ящиков","Редактор исходника всегда доступен. Ничего не спрятано за интерфейсом."],
+    ["Без аккаунта и телеметрии","Сервера нет. Ничего о вас не покидает Mac."]
+  ],
+  shotsTitle:"Как это выглядит",shotsSub:"Настоящие экраны, отрисованные самим приложением.",
+  priceTitle:"Простая цена",priceSub:"Бесплатно то, что не пишет файлы. Один раз платите за то, что пишет.",
+  free:{name:"Бесплатно",amt:"$0",per:"навсегда",desc:"Всё, что можно без правки конфига.",f:["Просмотр тем и настоящий предпросмотр","Резервные копии и откат","Просмотр всех настроек только для чтения","Отчёт диагностики"],btn:"Скачать"},
+  pro:{tag:"Один раз",name:"Полная версия",amt:"$7.99",per:"разово",desc:"Ранняя цена <b>$4.99</b> для первых 200 лицензий.",f:["Установка и обновление сторонних плагинов","Правка алиасов, переменных, своих скриптов","Редактор с проверкой синтаксиса","Исправления в один клик и редактор тем","Все обновления v1"],btn:"Сообщить о запуске"},
+  priceNote:"Без подписки. Совсем. Апгрейд на v2 — половина цены. Возврат 30 дней.",
+  faqTitle:"Вопросы",
+  faq:[
+    ["oh-my-zsh бесплатен. Зачем платить?","Фреймворк бесплатен. Вы платите за то, чтобы не писать конфиг руками, не гадать, как тема будет выглядеть, и иметь откат. Если вам нравится править .zshrc вручную — вам это не нужно."],
+    ["Он изменит конфиг без спроса?","Нет. Без нажатия «применить» ничего не пишется, и только внутри помеченного блока. Перед записью показываем diff и делаем копию."],
+    ["С какими терминалами работает?","Конфиг на уровне zsh, поэтому Terminal, iTerm2, Warp и kitty — все."],
+    ["Почему не в Mac App Store?","Песочница не позволяет писать ~/.zshrc и запускать git. Пришлось бы вырезать большую часть продукта, поэтому — подписанная и нотаризованная прямая загрузка."],
+    ["Возврат?","30 дней без вопросов."],
+    ["Windows или Linux?","Сначала macOS. Linux в планах, Windows (WSL) — нет."]
+  ],
+  ctaBandT:"Узнайте первым о выходе v1",ctaBandP:"Оставьте почту — напишем один раз на запуске.",
+  bandBtn:"Сообщить мне",
+  footTag:"Панель управления oh-my-zsh на macOS. Конфиг остаётся обычным файлом .zshrc.",
+  footLinks:["Цена","Вопросы","Изменения","Приватность","Поддержка"],
+  footLegal:"© 2026 ZshDeck. Все права защищены.",
+  footCredit:"На основе oh-my-zsh (MIT) · UI-компоненты affectUI (MIT)",
+  modal:{t:"Сообщить о запуске",s:"Одно письмо, когда v1 будет готов. Без рассылок и трекинга.",s2:"Отправить",c:"Отмена",ok:"Записали. Спасибо."}
+},
+"pt-BR": {
+  meta:["ZshDeck — seu zsh finalmente visível","ZshDeck é um app para macOS e oh-my-zsh: veja o tema renderizado pelo seu próprio shell, instale plugins com um clique e desfaça qualquer coisa que quebre seu .zshrc."],
+  nav:{features:"Recursos",shots:"Capturas",pricing:"Preço",faq:"Dúvidas",cta:"Avisar no lançamento"},
+  hero:{pill:"v1 em desenvolvimento · lista aberta",h1:"Seu zsh, <em>finalmente visível.</em>",sub:"ZshDeck é um app para macOS e oh-my-zsh. Veja como o tema fica na sua máquina, instale plugins com um clique e desfaça o que quebrar o <span class='mono'>.zshrc</span>.",cta:"Avisar no lançamento",cta2:"Ver preço",m1:"macOS 11+",m2:"Apple silicon",m3:"~12 MB",m4:"temas grátis para sempre",trust:"Sem conta · Sem telemetria · Seu config continua seu"},
+  featTitle:"Tudo que você editava à mão, agora visível",featSub:"ZshDeck não é um terminal. É um painel de controle para o arquivo de configuração que você já tem.",
+  feats:[
+    ["Prévia real de temas","Seu próprio zsh renderiza o prompt em um shell descartável. O que você vê é o que aplica."],
+    ["Mais de 500 temas","Filtre e busque. Agrupados em minimal, powerline, duas linhas e git."],
+    ["Ordem dos plugins","A ordem decide se o highlight funciona. O ZshDeck ordena e bloqueia combinações ruins."],
+    ["Escrita segura","Checagem de sintaxe, backup com data, escrita atômica, releitura. Toda vez."],
+    ["Diagnóstico","12 verificações. Ache o plugin que deixa todo shell novo lento."],
+    ["Máquina do tempo","Cada mudança tem diff e backup. Volte um config quebrado com um clique."]
+  ],
+  deep:[
+    {k:"Temas",t:"Veja a cor antes de decidir.",p:"A maioria das galerias são capturas da máquina de outra pessoa. O ZshDeck roda o arquivo do tema em um shell isolado, captura a saída ANSI e redesenha, então a prévia usa seu zsh e suas cores.",b:["Quatro contextos: simples, git limpo, git alterado, erro","Marca temas que exigem Nerd Font","Sobrescreve variáveis do prompt sem tocar no arquivo do tema"],img:"IMG2",cap:"Temas · prévia real"},
+    {k:"Segurança do config",t:"Ele nunca reescreve seu `.zshrc` às cegas.",p:"Tudo que o ZshDeck gerencia fica dentro de um bloco marcado. Suas linhas continuam idênticas, byte a byte. Antes de gravar: checagem de sintaxe, backup, substituição atômica, releitura.",b:["Fora do bloco, nada é tocado","Só grava se passar em <span class='mono'>zsh -n</span>","Rollback automático se a verificação falhar"],img:null,code:true},
+    {k:"Plugins",t:"Instale, reordene, pare de adivinhar.",p:"Mais de 60 plugins selecionados com descrições simples. Os de terceiros são clonados para <span class='mono'>$ZSH_CUSTOM/plugins</span> via GitHub, Gitee ou espelho, trocando automaticamente quando um está lento.",b:["Ordem errada é sinalizada com correção em um clique","Binários faltando (fzf, eza, bat) são mostrados, nunca instalados por você","Desinstalar move a pasta para a lixeira — reversível"],img:"IMG3",cap:"Plugins · ordem de carregamento"}
+  ],
+  safeTitle:"Segurança, não mágica",safeSub:"As três formas de um app de config estragar seu dia, e o que fazemos.",
+  safe:[
+    ["Nunca em silêncio","Toda escrita mostra um diff antes. Dá para cancelar depois de ver."],
+    ["Nunca irreversível","30 backups rotativos e snapshots manuais. Restaurar também faz backup do estado atual."],
+    ["Nunca uma caixa preta","O editor cru está sempre disponível. Nada fica escondido atrás da interface."],
+    ["Sem conta, sem telemetria","Não existe servidor. Nada sobre você sai do Mac."]
+  ],
+  shotsTitle:"Por dentro",shotsSub:"Telas reais, renderizadas pelo próprio app.",
+  priceTitle:"Preço simples",priceSub:"Grátis para o que não escreve arquivos. Pague uma vez pelo que escreve.",
+  free:{name:"Grátis",amt:"R$0",per:"para sempre",desc:"Tudo que dá para fazer sem tocar no config.",f:["Navegação e prévia real de temas","Backups e rollback","Visualização somente leitura de tudo","Relatório de diagnóstico"],btn:"Baixar"},
+  pro:{tag:"Pagamento único",name:"Versão completa",amt:"US$7.99",per:"uma vez",desc:"Preço de lançamento <b>US$4.99</b> para as 200 primeiras licenças.",f:["Instalar e atualizar plugins de terceiros","Editar aliases, variáveis e scripts","Editor com checagem de sintaxe","Correções em um clique e editor de temas","Todas as atualizações da v1"],btn:"Avisar no lançamento"},
+  priceNote:"Sem assinatura. Nunca. Upgrade para v2 pela metade do preço. Reembolso em 30 dias.",
+  faqTitle:"Dúvidas",
+  faq:[
+    ["O oh-my-zsh é grátis. Por que pagar?","O framework é grátis. Você paga por não editar o config à mão, não apostar em como o tema vai ficar e poder desfazer. Se gosta de editar .zshrc na mão, você não precisa disto."],
+    ["Ele muda meu config sem perguntar?","Não. Nada é escrito até você aplicar, e só dentro do bloco marcado. Você vê o diff antes e um backup é feito primeiro."],
+    ["Funciona com quais terminais?","O config vive na camada do zsh, então Terminal, iTerm2, Warp e kitty funcionam."],
+    ["Por que não está na Mac App Store?","O sandbox não permite escrever ~/.zshrc nem rodar git. Publicar lá significaria cortar a maior parte do produto, então é download direto assinado e notarizado."],
+    ["Reembolso?","30 dias, sem perguntas."],
+    ["Windows ou Linux?","macOS primeiro. Linux está no roadmap, Windows (WSL) não está previsto."]
+  ],
+  ctaBandT:"Seja o primeiro a saber da v1",ctaBandP:"Deixe seu email e enviamos uma mensagem no lançamento. Nada além disso.",
+  bandBtn:"Me avise",
+  footTag:"Um painel de controle para oh-my-zsh no macOS. Seu config continua um arquivo .zshrc comum.",
+  footLinks:["Preço","Dúvidas","Novidades","Privacidade","Suporte"],
+  footLegal:"© 2026 ZshDeck. Todos os direitos reservados.",
+  footCredit:"Feito sobre oh-my-zsh (MIT) · Componentes de UI do affectUI (MIT)",
+  modal:{t:"Avisar no lançamento",s:"Um email quando a v1 estiver pronta. Sem newsletter, sem rastreamento.",s2:"Enviar",c:"Cancelar",ok:"Anotado. Obrigado."}
+}
+};
+
+/* ===== 图片（上传后的长期托管地址） ===== */
+const IMG = {
+  IMG1: "assets/shot1.jpg",
+  IMG2: "assets/shot2.jpg",
+  IMG3: "assets/shot3.jpg"
+};
+
+/* ===== 语言选择 ===== */
+const LANGS = [["en","English"],["zh-CN","简体中文"],["zh-TW","繁體中文"],["ja","日本語"],["ko","한국어"],["ru","Русский"],["pt-BR","Português"]];
+const $ = (s,r=document)=>r.querySelector(s);
+
+function detectLang(){
+  const saved = localStorage.getItem("zshdeck.lang");
+  if(saved && I18N[saved]) return saved;
+  const nav = (navigator.languages||[navigator.language||"en"]).map(x=>String(x));
+  for(const l of nav){
+    if(I18N[l]) return l;
+    const base = l.split("-")[0];
+    if(base==="zh") return /TW|HK|MO/i.test(l) ? "zh-TW" : "zh-CN";
+    if(I18N[base]) return base;
+  }
+  return "en";
+}
+
+const CODE_BLOCK = `<div class="term"><span class="m"># >>> zshdeck managed block v1 >>></span>
+ZSH_THEME=<span class="g">"agnoster"</span>
+plugins=(
+  git
+  z
+  zsh-autosuggestions
+  zsh-syntax-highlighting
+)
+ENABLE_CORRECTION=<span class="g">"true"</span>
+<span class="add">+ DISABLE_UNTRACKED_FILES_DIRTY="true"</span>
+<span class="m"># <<< zshdeck managed block v1 <<<</span>
+
+<span class="p">~/.zshrc</span> <span class="m">·</span> syntax <span class="g">ok</span> <span class="m">·</span> backup <span class="g">zshrc.2026-12-28T13-45-02.bak</span>
+<span class="y">1 file changed</span>, <span class="g">1 insertion(+)</span> <span class="m">· written atomically</span>
+</div>`;
+
+function render(lang){
+  const t = I18N[lang] || I18N.en;
+  document.documentElement.lang = lang;
+  document.title = t.meta[0];
+  const d = document.querySelector('meta[name="description"]');
+  if(d) d.setAttribute("content", t.meta[1]);
+
+  $("#navLinks").innerHTML = `
+    <a href="#features">${t.nav.features}</a>
+    <a href="#shots">${t.nav.shots}</a>
+    <a href="#pricing">${t.nav.pricing}</a>
+    <a href="#faq">${t.nav.faq}</a>`;
+  $("#navCta").textContent = t.nav.cta;
+
+  const feats = t.feats.map(([h,p])=>`
+    <div class="card">
+      <div class="ico">${ICON}</div>
+      <h3>${h}</h3><p>${p}</p>
+    </div>`).join("");
+
+  const deep = t.deep.map((s,i)=>{
+    const media = s.img
+      ? `<div class="shot"><img src="${IMG[s.img]}" alt="${s.cap||""}"></div>`
+      : CODE_BLOCK;
+    const body = `
+      <div class="txt">
+        <p class="kicker">${s.k}</p>
+        <h3>${s.t}</h3>
+        <p>${s.p}</p>
+        <ul class="checks">${s.b.map(x=>`<li><span>${x}</span></li>`).join("")}</ul>
+      </div>
+      ${media}`;
+    return `<div class="split ${i%2?"rev":""}">${body}</div>`;
+  }).join("");
+
+  const safe = t.safe.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join("");
+  const faq = t.faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+
+  $("#top").innerHTML = `
+  <section class="hero">
+    <div class="wrap">
+      <div class="pill"><span class="dot"></span>${t.hero.pill}</div>
+      <h1>${t.hero.h1}</h1>
+      <p class="sub">${t.hero.sub}</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" data-open>${t.hero.cta}</button>
+        <a class="btn btn-ghost btn-lg" href="#pricing">${t.hero.cta2}</a>
+      </div>
+      <div class="meta"><span>● ${t.hero.m1}</span><span>● ${t.hero.m2}</span><span>● ${t.hero.m3}</span><span>● ${t.hero.m4}</span></div>
+      <div class="shot-frame"><img src="${IMG.IMG1}" alt="ZshDeck overview" fetchpriority="high"></div>
+      <div class="meta" style="margin-top:16px;color:var(--text-3)">${t.hero.trust}</div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">ZshDeck</p>
+        <h2>${t.featTitle}</h2>
+        <p class="sec-sub">${t.featSub}</p>
+      </div>
+      <div class="grid g3">${feats}</div>
+      ${deep}
+    </div>
+  </section>
+
+  <section class="safety">
+    <div class="wrap">
+      <div class="sec-head"><h2>${t.safeTitle}</h2><p class="sec-sub">${t.safeSub}</p></div>
+      <div class="grid g2">${safe}</div>
+    </div>
+  </section>
+
+  <section id="shots">
+    <div class="wrap">
+      <div class="sec-head"><h2>${t.shotsTitle}</h2><p class="sec-sub">${t.shotsSub}</p></div>
+      <div class="grid g2">
+        <figure class="shots" style="margin:0"><img src="${IMG.IMG2}" alt="${t.deep[0].cap}"><figcaption>${t.deep[0].cap}</figcaption></figure>
+        <figure class="shots" style="margin:0"><img src="${IMG.IMG3}" alt="${t.deep[2].cap}"><figcaption>${t.deep[2].cap}</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="sec-head"><h2>${t.priceTitle}</h2><p class="sec-sub">${t.priceSub}</p></div>
+      <div class="price-grid">
+        <div class="plan">
+          <div class="name">${t.free.name}</div>
+          <div class="amt">${t.free.amt}<small>${t.free.per}</small></div>
+          <p class="desc">${t.free.desc}</p>
+          <ul>${t.free.f.map(x=>`<li>${x}</li>`).join("")}</ul>
+          <button class="btn btn-ghost" data-open>${t.free.btn}</button>
+        </div>
+        <div class="plan hi">
+          <span class="tag">${t.pro.tag}</span>
+          <div class="name">${t.pro.name}</div>
+          <div class="amt">${t.pro.amt}<small>${t.pro.per}</small></div>
+          <p class="desc">${t.pro.desc}</p>
+          <ul>${t.pro.f.map(x=>`<li>${x}</li>`).join("")}</ul>
+          <button class="btn btn-primary" data-open>${t.pro.btn}</button>
+        </div>
+      </div>
+      <p class="price-note">${t.priceNote}</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head"><h2>${t.faqTitle}</h2></div>
+      <div class="faq-list">${faq}</div>
+    </div>
+  </section>
+
+  <div style="padding:0 0 96px">
+    <div class="cta-band">
+      <h2>${t.ctaBandT}</h2>
+      <p>${t.ctaBandP}</p>
+      <button class="btn btn-primary btn-lg" data-open>${t.bandBtn}</button>
+    </div>
+  </div>`;
+
+  $("#footTag").textContent = t.footTag;
+  $("#footLinks").innerHTML = t.footLinks.map((x,i)=>`<a href="${["#pricing","#faq",SITE.github+"#changelog",SITE.domain+"/privacy",SITE.email?"mailto:"+SITE.email:"#"][i]}">${x}</a>`).join("");
+  $("#footLegal").textContent = t.footLegal;
+  $("#footCredit").textContent = t.footCredit;
+
+  $("#mTitle").textContent = t.modal.t;
+  $("#mSub").textContent = t.modal.s;
+  $("#mSend").textContent = t.modal.s2;
+  $("#mCancel").textContent = t.modal.c;
+  $("#mOk").textContent = t.modal.ok;
+
+  $$("[data-open]").forEach(b=>b.onclick=openModal);
+}
+
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>`;
+
+/* ===== 交互 ===== */
+function openModal(){ $("#overlay").classList.add("on"); $("#mInput").focus(); }
+function closeModal(){ $("#overlay").classList.remove("on"); $("#mOk").style.display="none"; $("#mInput").value=""; }
+
+$("#mCancel").onclick = closeModal;
+$("#overlay").onclick = e=>{ if(e.target.id==="overlay") closeModal(); };
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+$("#mSend").onclick = ()=>{
+  const v = $("#mInput").value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ $("#mInput").focus(); return; }
+  // 无后端时的兜底：用 mailto 收集
+  const subject = encodeURIComponent("ZshDeck launch notification");
+  const body = encodeURIComponent("Please notify me when ZshDeck v1 is available.\n\nEmail: "+v);
+  window.location.href = "mailto:"+SITE.email+"?subject="+subject+"&body="+body;
+  $("#mOk").style.display="block";
+};
+
+const langSel = $("#langSel");
+langSel.innerHTML = LANGS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+
+const themeBtn = $("#themeBtn");
+function applyTheme(mode){
+  document.documentElement.setAttribute("data-theme", mode);
+  localStorage.setItem("zshdeck.theme", mode);
+}
+themeBtn.onclick = ()=>{
+  const cur = document.documentElement.getAttribute("data-theme");
+  applyTheme(cur==="dark" ? "light" : "dark");
+};
+
+(function init(){
+  const savedTheme = localStorage.getItem("zshdeck.theme");
+  applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  const lang = detectLang();
+  langSel.value = lang;
+  render(lang);
+  langSel.onchange = ()=>{ localStorage.setItem("zshdeck.lang", langSel.value); render(langSel.value); };
+})();
+</script>
+</body>
+</html>
