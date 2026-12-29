@@ -4,7 +4,7 @@
 
 **A macOS GUI manager for oh-my-zsh** — a visual compiler for `~/.zshrc`: themes, plugins, aliases, env vars, setopts and scripts with automatic backups and syntax validation.
 
-![ZshDeck](https://img.shields.io/badge/macOS-11%2B%20·%20Apple%20Silicon-black) ![version](https://img.shields.io/badge/version-1.0.0-blue)
+![ZshDeck](https://img.shields.io/badge/macOS-11%2B%20·%20Apple%20Silicon-black) ![version](https://img.shields.io/badge/version-1.0.1-blue)
 
 ## 下载 / Download
 
