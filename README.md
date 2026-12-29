@@ -8,9 +8,19 @@
 
 ## 下载 / Download
 
+**方式一：Homebrew（推荐）**
+
+```bash
+brew install --cask xudong7930/zshdeck/zshdeck
+```
+
+升级：`brew upgrade --cask zshdeck`
+
+**方式二：直接下载**
+
 到 [Releases](../../releases) 下载 `ZshDeck-<version>-arm64.dmg`，双击挂载后把 **ZshDeck** 拖进「应用程序」。
 
-Grab `ZshDeck-<version>-arm64.dmg` from [Releases](../../releases), drag **ZshDeck** into Applications.
+Install with `brew install --cask xudong7930/zshdeck/zshdeck`, or grab `ZshDeck-<version>-arm64.dmg` from [Releases](../../releases) and drag **ZshDeck** into Applications.
 
 - 系统要求：macOS 11.0+ / Apple Silicon（arm64）
 - 已用 Developer ID 签名并公证（`spctl` → Notarized Developer ID），首次打开不会弹「无法验证开发者」
